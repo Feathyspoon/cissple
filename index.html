@@ -1,1 +1,1757 @@
-Coming soon
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CISSPle — Daily CISSP Challenge</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            cyber: {
+              bg: '#0b1120',
+              card: '#111827',
+              elevated: '#1e293b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom Game Animations & Wordle 3D Tile Flip Mechanics */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .perspective-600 {
+      perspective: 600px;
+    }
+
+    .tile-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .tile-flipped .tile-inner {
+      transform: rotateX(180deg);
+    }
+
+    .tile-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.75rem;
+    }
+
+    .tile-back {
+      transform: rotateX(180deg);
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(6, 182, 212, 0.45);
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(6, 182, 212, 0.08);
+      }
+    }
+
+    .tile-active-glow {
+      animation: pulseGlow 2.2s infinite ease-in-out;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-up {
+      animation: fadeSlideUp 0.3s ease-out forwards;
+    }
+
+    /* Smooth custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.55);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#0b1120] dark:text-slate-100 transition-colors duration-200 flex flex-col selection:bg-cyan-500/30">
+
+  <!-- FALLBACK / DEMO MODE BANNER (Strictly hidden when real ./questions.json loads) -->
+  <div id="fallback-banner" class="hidden bg-amber-500/15 dark:bg-amber-500/10 border-b border-amber-500/30 text-amber-900 dark:text-amber-300 px-3 py-2 text-xs sm:text-sm">
+    <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
+        <span>
+          <strong class="font-semibold">Fallback Mode:</strong> <code class="font-mono text-xs bg-amber-500/20 px-1.5 py-0.5 rounded">questions.json</code> not found — loaded 1 day of 5 placeholder CISSP questions
+        </span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-reset-test" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-900 dark:text-amber-200 font-medium text-xs transition active:scale-95">
+          Reset Test Run
+        </button>
+        <button id="btn-sim-streak" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-900 dark:text-cyan-200 font-medium text-xs transition active:scale-95">
+          Simulate Streak (+1 Day)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP NAVIGATION HEADER -->
+  <header class="border-b border-slate-200 dark:border-slate-800/90 bg-white/85 dark:bg-[#111827]/85 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- Brand + Day Badge -->
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-emerald-500 p-[1px] shadow-md shadow-cyan-500/10 shrink-0">
+          <div class="w-full h-full bg-white dark:bg-[#0b1120] rounded-[11px] flex items-center justify-center">
+            <!-- Shield Check SVG -->
+            <svg class="w-5 h-5 sm:w-6 sm:h-6 text-cyan-600 dark:text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              CISSP<span class="text-cyan-600 dark:text-cyan-400">le</span>
+            </h1>
+            <span id="header-day-badge" class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30">
+              Day #1
+            </span>
+          </div>
+          <p id="header-date-label" class="text-[11px] sm:text-xs font-mono text-slate-500 dark:text-slate-400 truncate">
+            2026-12-01 UTC
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Action Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Current Streak Pill -->
+        <button id="btn-streak-pill" type="button" title="Current Daily Streak" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 hover:border-cyan-500/50 transition">
+          <span>🔥</span>
+          <span id="header-streak-count" class="font-mono">0</span>
+        </button>
+
+        <!-- Statistics Button -->
+        <button id="btn-open-stats" type="button" aria-label="Statistics" title="Statistics & Share" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-cyan-600 dark:hover:text-cyan-400 hover:border-cyan-500/40 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+        </button>
+
+        <!-- How to Play Button -->
+        <button id="btn-open-help" type="button" aria-label="How to Play" title="How to Play & JSON Schema" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-cyan-600 dark:hover:text-cyan-400 hover:border-cyan-500/40 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </button>
+
+        <!-- Dark/Light Theme Toggle -->
+        <button id="btn-theme-toggle" type="button" aria-label="Toggle Theme" title="Toggle Dark/Light Mode" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-cyan-600 dark:hover:text-cyan-400 hover:border-cyan-500/40 transition">
+          <!-- Sun icon (shown in dark mode) -->
+          <svg id="icon-sun" class="w-5 h-5 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <!-- Moon icon (shown in light mode) -->
+          <svg id="icon-moon" class="w-5 h-5 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-6">
+
+    <!-- WORDLE 5-TILE PROGRESS TRACKER -->
+    <section aria-label="Daily Question Progress" class="flex flex-col items-center gap-2">
+      <div id="progress-tiles" class="grid grid-cols-5 gap-2.5 sm:gap-3.5 w-full max-w-xs sm:max-w-sm">
+        <!-- Populated dynamically with 5 3D flip tiles -->
+      </div>
+      <div class="flex items-center justify-between w-full max-w-xs sm:max-w-sm text-[11px] font-mono text-slate-500 dark:text-slate-400 px-1">
+        <span>CAT LINEAR MODE (NO BACKTRACKING)</span>
+        <span id="live-top-countdown" title="Next CISSPle unlocks at 00:00 UTC">NEXT: --:--:--</span>
+      </div>
+    </section>
+
+    <!-- LOADING STATE -->
+    <section id="loading-state" class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center shadow-sm">
+      <div class="inline-block w-8 h-8 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+      <p class="text-sm text-slate-600 dark:text-slate-400 font-medium">Synchronizing daily CISSP scenario bank...</p>
+    </section>
+
+    <!-- OUT-OF-CAMPAIGN / UNAVAILABLE STATE (If real questions.json has no entry for today) -->
+    <section id="unavailable-state" class="hidden bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center shadow-sm space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 mx-auto flex items-center justify-center text-2xl">
+        🔒
+      </div>
+      <h2 id="unavailable-title" class="text-xl font-bold text-slate-900 dark:text-white">No Active CISSPle Set for Today</h2>
+      <p id="unavailable-message" class="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto leading-relaxed"></p>
+      <div class="pt-2">
+        <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono text-xs text-slate-600 dark:text-slate-300">
+          Campaign Window: 2026-12-01 to 2026-12-31 (UTC)
+        </span>
+      </div>
+    </section>
+
+    <!-- ACTIVE CAT QUESTION CARD -->
+    <section id="quiz-view" class="hidden flex-col gap-5">
+      <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 shadow-lg shadow-slate-900/5 dark:shadow-black/30 transition-all">
+        <!-- Domain Pill & Question Counter -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3.5 border-b border-slate-100 dark:border-slate-800/80">
+          <span id="question-domain-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25">
+            Domain 1 • Security and Risk Management
+          </span>
+          <span id="question-counter-label" class="text-xs font-mono font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Question 1 of 5
+          </span>
+        </div>
+
+        <!-- Scenario Stem -->
+        <h2 id="question-stem" class="text-base sm:text-lg font-semibold leading-relaxed text-slate-900 dark:text-slate-100 mb-6">
+          Loading question...
+        </h2>
+
+        <!-- 4 Option Cards -->
+        <div id="options-container" class="flex flex-col gap-3" role="radiogroup" aria-label="Answer Options">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Action Bar (Lock In / Next Question) -->
+        <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div id="keyboard-hint" class="text-xs text-slate-500 dark:text-slate-400 font-mono flex items-center gap-1.5">
+            <span class="hidden sm:inline">Shortcuts: <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px]">A-D</kbd> select • <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px]">Enter</kbd> confirm</span>
+            <span class="sm:hidden">Select the best manager-mindset response</span>
+          </div>
+
+          <button id="btn-lock-in" type="button" disabled class="w-full sm:w-auto px-6 py-3 rounded-xl font-semibold text-sm transition-all duration-150 bg-gradient-to-r from-cyan-600 to-cyan-500 hover:from-cyan-500 hover:to-cyan-400 text-white shadow-md shadow-cyan-500/20 disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none active:scale-[0.99]">
+            Lock In Answer
+          </button>
+
+          <button id="btn-next-question" type="button" class="hidden w-full sm:w-auto px-6 py-3 rounded-xl font-semibold text-sm transition-all duration-150 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white shadow-md shadow-emerald-500/20 active:scale-[0.99]">
+            Next Question →
+          </button>
+        </div>
+      </div>
+
+      <!-- CISSP MINDSET RATIONALE CARD (Revealed once locked in) -->
+      <div id="rationale-card" class="hidden animate-fade-up rounded-2xl p-5 sm:p-6 border bg-white dark:bg-[#111827] shadow-md">
+        <div class="flex items-start gap-3">
+          <div id="rationale-badge-icon" class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 font-bold text-sm mt-0.5">
+            ✓
+          </div>
+          <div class="space-y-1.5 flex-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 id="rationale-heading" class="text-sm font-bold uppercase tracking-wider">
+                CISSP Mindset Rationale
+              </h3>
+              <span id="rationale-status-pill" class="text-xs font-mono font-semibold px-2 py-0.5 rounded-md"></span>
+            </div>
+            <p id="rationale-text" class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPLETED DAY REVIEW ("Today's Question Breakdown") -->
+    <section id="completed-review-view" class="hidden flex-col gap-5 animate-fade-up">
+      <!-- Daily Summary Banner -->
+      <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span id="review-pass-badge" class="px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wide">
+              Completed
+            </span>
+            <span class="text-xs font-mono text-slate-500 dark:text-slate-400" id="review-date-meta"></span>
+          </div>
+          <h2 id="review-headline" class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
+            Today's CISSPle Complete
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            Next 5-question daily set unlocks in <span id="review-countdown" class="font-mono font-semibold text-cyan-600 dark:text-cyan-400">--:--:--</span> (00:00 UTC). Strict no-archive mode.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2.5 w-full sm:w-auto">
+          <button id="btn-review-share" type="button" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-md shadow-emerald-600/20 transition active:scale-95">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+            </svg>
+            <span>Share Results</span>
+          </button>
+          <button id="btn-review-open-stats" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-sm transition">
+            Stats
+          </button>
+        </div>
+      </div>
+
+      <!-- Breakdown Header -->
+      <div class="flex items-center justify-between px-1">
+        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          Today's Question Breakdown
+        </h3>
+        <span class="text-xs text-slate-500 dark:text-slate-400">Resets at 00:00 UTC</span>
+      </div>
+
+      <!-- 5-Question Accordion / Full Review Cards -->
+      <div id="breakdown-list" class="flex flex-col gap-4">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-slate-200/80 dark:border-slate-800/80 py-4 px-4 text-center text-xs text-slate-500 dark:text-slate-500 mt-auto">
+    <div class="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span>CISSPle • Daily 5-Question CAT Mindset Challenge • No Archive</span>
+      <span class="font-mono">Campaign: Dec 1 – Dec 31, 2026 (UTC)</span>
+    </div>
+  </footer>
+
+  <!-- RESULTS & STATISTICS MODAL -->
+  <div id="stats-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+    <div role="dialog" aria-modal="true" aria-labelledby="stats-modal-title" class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden animate-fade-up max-h-[92vh] flex flex-col">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h2 id="stats-modal-title" class="text-base font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">
+          Daily Assessment & Stats
+        </h2>
+        <button id="btn-close-stats" type="button" aria-label="Close modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 overflow-y-auto space-y-5">
+        <!-- Today's Score Banner (Visible when today's 5 questions are completed) -->
+        <div id="modal-score-banner" class="hidden rounded-xl p-4 border text-center space-y-1">
+          <div id="modal-score-title" class="text-lg font-extrabold">
+            4/5 — Provisionally Passed!
+          </div>
+          <p id="modal-score-subtitle" class="text-xs opacity-90">
+            Strong risk-management mindset across today's domains.
+          </p>
+        </div>
+
+        <!-- 4 Stat Tiles -->
+        <div class="grid grid-cols-4 gap-2 text-center">
+          <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 rounded-xl p-2.5">
+            <div id="stat-played" class="text-xl sm:text-2xl font-extrabold font-mono text-slate-900 dark:text-white">0</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-tight mt-0.5">Played</div>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 rounded-xl p-2.5">
+            <div id="stat-pass-rate" class="text-xl sm:text-2xl font-extrabold font-mono text-slate-900 dark:text-white">0%</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-tight mt-0.5">Pass (≥4/5)</div>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 rounded-xl p-2.5">
+            <div id="stat-current-streak" class="text-xl sm:text-2xl font-extrabold font-mono text-cyan-600 dark:text-cyan-400">0</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-tight mt-0.5">Streak</div>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 rounded-xl p-2.5">
+            <div id="stat-max-streak" class="text-xl sm:text-2xl font-extrabold font-mono text-slate-900 dark:text-white">0</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-tight mt-0.5">Max Streak</div>
+          </div>
+        </div>
+
+        <!-- Score Distribution Chart -->
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">
+            Score Distribution
+          </h3>
+          <div id="distribution-bars" class="space-y-1.5 font-mono text-xs">
+            <!-- Populated dynamically 5/5 down to 0/5 -->
+          </div>
+        </div>
+
+        <!-- Shareable Wordle Card Preview (Shown when completed today) -->
+        <div id="modal-share-section" class="hidden space-y-3 pt-1 border-t border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Spoiler-Free Share Card</span>
+            <span class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">Wordle Format</span>
+          </div>
+          <pre id="share-preview-box" class="bg-slate-100 dark:bg-[#0b1120] border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 text-xs sm:text-sm font-mono text-slate-800 dark:text-slate-200 whitespace-pre-wrap select-all leading-relaxed"></pre>
+
+          <button id="btn-modal-share" type="button" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition active:scale-[0.99]">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>Share Results</span>
+          </button>
+        </div>
+
+        <!-- Countdown Footer -->
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400">Next CISSPle (UTC)</div>
+            <div id="modal-countdown" class="text-xl font-mono font-bold text-slate-900 dark:text-white">00:00:00</div>
+          </div>
+          <div class="text-right max-w-[180px]">
+            <span class="inline-block px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-mono text-slate-600 dark:text-slate-400">No Archive Mode</span>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Everyone plays the same daily 5 questions.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW TO PLAY & SCHEMA INFO MODAL -->
+  <div id="help-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+    <div role="dialog" aria-modal="true" aria-labelledby="help-modal-title" class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-fade-up max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h2 id="help-modal-title" class="text-base font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">
+          How to Play CISSPle
+        </h2>
+        <button id="btn-close-help" type="button" aria-label="Close help modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+        <p>
+          <strong>CISSPle</strong> is a daily 5-question cybersecurity decision challenge modeled on the ISC2 CISSP Computerized Adaptive Testing (CAT) exam.
+        </p>
+
+        <ul class="space-y-2.5 text-xs sm:text-sm">
+          <li class="flex items-start gap-2.5">
+            <span class="text-cyan-500 font-bold">1.</span>
+            <span><strong>Think Like a Risk Advisor:</strong> Prioritize human safety, governance, business alignment, and cost-effective risk decisions before jumping into purely technical fixes.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="text-cyan-500 font-bold">2.</span>
+            <span><strong>CAT Lock-In (No Going Back):</strong> Just like the real CISSP CAT exam, once you click <em>Lock In Answer</em>, your response is permanently recorded for that tile.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="text-cyan-500 font-bold">3.</span>
+            <span><strong>Provisional Pass Standard:</strong> Scoring <strong>4/5 or 5/5</strong> counts as a Provisional Pass (mirroring the 700/1000 CISSP benchmark). Completing all 5 daily questions maintains your 🔥 streak!</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="text-cyan-500 font-bold">4.</span>
+            <span><strong>Synchronized UTC & No Archive:</strong> Every player worldwide receives the exact same 5 questions each UTC day (<code class="font-mono text-xs">00:00 UTC</code> reset). Past and future days cannot be browsed.</span>
+          </li>
+        </ul>
+
+        <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl p-3.5 space-y-2">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Tile Legend</div>
+          <div class="flex flex-wrap items-center gap-4 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-md bg-emerald-500 text-white font-bold inline-flex items-center justify-center">✓</span>
+              <span>Correct (🟩)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-md bg-rose-500 text-white font-bold inline-flex items-center justify-center">✕</span>
+              <span>Incorrect (🟥)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-md border-2 border-cyan-500 text-cyan-500 font-mono font-bold inline-flex items-center justify-center">3</span>
+              <span>Current Question</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+        <button id="btn-got-it-help" type="button" class="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-sm transition">
+          Ready to Play
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-container" aria-live="polite" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
+
+  <!-- APPLICATION LOGIC -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // CONSTANTS & CAMPAIGN SCHEDULE (No Archive, UTC Synchronized)
+      // =========================================================================
+      const CAMPAIGN_START_UTC = '2026-12-01'; // Day #1
+      const CAMPAIGN_END_UTC   = '2026-12-31'; // Day #31
+      const QUESTIONS_PER_DAY  = 5;
+
+      const STORAGE_STATE_KEY  = 'cissple_state_v1';
+      const STORAGE_STATS_KEY  = 'cissple_stats_v1';
+      const STORAGE_THEME_KEY  = 'cissple_theme_v1';
+
+      const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
+
+      // Official ISC2 CISSP 8 Domains Lookup
+      const DOMAIN_NAMES = {
+        1: 'Security and Risk Management',
+        2: 'Asset Security',
+        3: 'Security Architecture and Engineering',
+        4: 'Communication and Network Security',
+        5: 'Identity and Access Management (IAM)',
+        6: 'Security Assessment and Testing',
+        7: 'Security Operations',
+        8: 'Software Development Security'
+      };
+
+      // =========================================================================
+      // FALLBACK PLACEHOLDER QUESTION SET (Used ONLY if ./questions.json 404s)
+      // =========================================================================
+      function getFallbackQuestionsForDate(utcDateStr) {
+        return [
+          {
+            id: `${utcDateStr}-q1`,
+            domain: 1,
+            domainName: 'Security and Risk Management',
+            question: 'During a Business Impact Analysis (BIA) for a core settlement platform, the business unit owner demands a 2-hour Recovery Time Objective (RTO), whereas current warm-standby infrastructure can only achieve a 24-hour RTO. Upgrading to active-active clustering requires $1.4M in unbudgeted capital. What is the security manager\'s BEST next step?',
+            options: [
+              'Approve an emergency budget exception to deploy active-active clustering so the 2-hour RTO is met.',
+              'Present a cost-benefit analysis comparing the $1.4M upgrade cost against the quantified business impact of 22 additional hours of downtime so executive leadership can make a risk-based decision.',
+              'Update the Disaster Recovery Plan (DRP) to reflect the realistic 24-hour RTO capability and have the IT Director sign off on the variance.',
+              'Implement automated database replication snapshots every two hours as a compensating technical control.'
+            ],
+            correctIndex: 1,
+            explanation: 'In the CISSP mindset, security leaders advise rather than unilaterally accept risk or spend unbudgeted funds. When desired recovery targets conflict with current capabilities, presenting a quantitative/qualitative cost-benefit analysis enables senior management (the risk owners) to either fund the control or formally accept the risk of a longer RTO.'
+          },
+          {
+            id: `${utcDateStr}-q2`,
+            domain: 3,
+            domainName: 'Security Architecture and Engineering',
+            question: 'A threat intelligence report warns that an adversary is capturing and archiving encrypted TLS session traffic destined for a healthcare API, intending to decrypt the recordings later if they compromise the server\'s long-term X.509 private key. Which cryptographic control MOST effectively neutralizes this threat?',
+            options: [
+              'Enforcing TLS cipher suites that mandate Ephemeral Diffie-Hellman key exchange (ECDHE) for Perfect Forward Secrecy (PFS).',
+              'Migrating the server certificate from RSA-2048 to RSA-4096 and storing the private key inside a FIPS 140-3 Level 3 HSM.',
+              'Implementing mutual TLS (mTLS) with automated 24-hour client certificate rotation and OCSP stapling.',
+              'Upgrading the symmetric bulk encryption algorithm from AES-128-CBC to AES-256-GCM.'
+            ],
+            correctIndex: 0,
+            explanation: 'Perfect Forward Secrecy (PFS) via ephemeral key agreement (such as ECDHE) generates unique, per-session symmetric keys that are never transmitted and cannot be derived from the server\'s long-term static private key. Even if the server\'s private key is later compromised, previously recorded sessions remain undecryptable.'
+          },
+          {
+            id: `${utcDateStr}-q3`,
+            domain: 5,
+            domainName: 'Identity and Access Management (IAM)',
+            question: 'A global enterprise is onboarding a cloud-hosted SaaS CRM. Corporate policy mandates centralized Single Sign-On (SSO) tied to the internal Identity Provider, while restricting bulk customer CSV exports dynamically based on whether the user\'s endpoint is corporate-managed, their current geolocation, and their department. Which architecture BEST satisfies both requirements?',
+            options: [
+              'Configure LDAP synchronization to the SaaS directory and enforce Role-Based Access Control (RBAC) groups per department.',
+              'Deploy OAuth 2.0 client credentials grant paired with Discretionary Access Control (DAC) lists on CRM report folders.',
+              'Establish SAML 2.0 federation with the corporate IdP and enforce Attribute-Based Access Control (ABAC) policies evaluating user, device posture, and environmental claims.',
+              'Route all CRM traffic through a static IPsec VPN concentrator and apply Mandatory Access Control (MAC) sensitivity labels.'
+            ],
+            correctIndex: 2,
+            explanation: 'SAML 2.0 (or OIDC) provides standards-based federated SSO for enterprise SaaS applications without exposing corporate credentials, while Attribute-Based Access Control (ABAC) evaluates dynamic contextual attributes (department, device management posture, and geolocation) at authorization time for fine-grained actions like bulk data export.'
+          },
+          {
+            id: `${utcDateStr}-q4`,
+            domain: 7,
+            domainName: 'Security Operations',
+            question: 'EDR telemetry alerts the SOC that an attacker has staged a ransomware binary and dumped LSASS credentials on an application server, though file encryption has not yet begun. According to incident response best practices, what should the responder do FIRST to contain the threat while preserving forensic integrity?',
+            options: [
+              'Immediately pull the virtual power cord on the server to prevent any encryption routines from executing.',
+              'Isolate the host at the network/EDR layer while keeping the system running so volatile memory and active artifacts can be captured.',
+              'Run an enterprise-wide antivirus remediation scan to quarantine and delete the staged ransomware executable.',
+              'Re-image the server from a known-good golden template and rotate all privileged domain service accounts.'
+            ],
+            correctIndex: 1,
+            explanation: 'Network/EDR host containment immediately severs command-and-control (C2) and lateral movement paths without destroying volatile evidence (order of volatility: CPU registers/cache, RAM, active network connections, running processes). Powering off or wiping the host prematurely destroys critical cryptographic keys and attacker artifacts in RAM.'
+          },
+          {
+            id: `${utcDateStr}-q5`,
+            domain: 8,
+            domainName: 'Software Development Security',
+            question: 'Following the disclosure of a critical zero-day vulnerability in a widely used open-source logging library, a CISO discovers it takes engineering teams nearly two weeks to identify which production microservices include the vulnerable package as a transitive dependency. Which DevSecOps practice MOST directly solves this visibility gap?',
+            options: [
+              'Mandating Dynamic Application Security Testing (DAST) scans against staging environments prior to every production release.',
+              'Integrating automated Software Composition Analysis (SCA) into CI/CD pipelines to generate and index a signed Software Bill of Materials (SBOM) per build.',
+              'Enforcing Static Application Security Testing (SAST) rules inside developer IDEs before source code commits are merged.',
+              'Requiring annual third-party penetration testing and manual source code audits for all Tier-1 microservices.'
+            ],
+            correctIndex: 1,
+            explanation: 'Software Composition Analysis (SCA) inspects manifests and lockfiles to uncover both direct and deeply nested transitive open-source dependencies. Generating and indexing a machine-readable Software Bill of Materials (SBOM, such as CycloneDX or SPDX) on every build allows security teams to query affected production workloads in seconds.'
+          }
+        ];
+      }
+
+      // =========================================================================
+      // UTC DATE & DAY NUMBER UTILITIES
+      // =========================================================================
+      function getTodayUTCString() {
+        return new Date().toISOString().slice(0, 10);
+      }
+
+      function parseUTCDateMs(yyyyMmDd) {
+        const parts = yyyyMmDd.split('-').map(Number);
+        return Date.UTC(parts[0], parts[1] - 1, parts[2]);
+      }
+
+      function calculateDayNumber(utcDateStr, startDateStr) {
+        const currentMs = parseUTCDateMs(utcDateStr);
+        const startMs = parseUTCDateMs(startDateStr);
+        const diffDays = Math.floor((currentMs - startMs) / 86400000);
+        return diffDays + 1;
+      }
+
+      function getYesterdayUTCString(utcDateStr) {
+        const ms = parseUTCDateMs(utcDateStr) - 86400000;
+        return new Date(ms).toISOString().slice(0, 10);
+      }
+
+      function formatCountdownToUTCMidnight() {
+        const now = new Date();
+        const nextMidnightUTC = Date.UTC(
+          now.getUTCFullYear(),
+          now.getUTCMonth(),
+          now.getUTCDate() + 1,
+          0, 0, 0, 0
+        );
+        const diffSeconds = Math.max(0, Math.floor((nextMidnightUTC - now.getTime()) / 1000));
+        const hrs = String(Math.floor(diffSeconds / 3600)).padStart(2, '0');
+        const mins = String(Math.floor((diffSeconds % 3600) / 60)).padStart(2, '0');
+        const secs = String(diffSeconds % 60).padStart(2, '0');
+        return { formatted: `${hrs}:${mins}:${secs}`, diffSeconds };
+      }
+
+      // =========================================================================
+      // APPLICATION STATE
+      // =========================================================================
+      const app = {
+        todayUTC: getTodayUTCString(),
+        startDateUTC: CAMPAIGN_START_UTC,
+        endDateUTC: CAMPAIGN_END_UTC,
+        dayNumber: 1,
+        isFallbackMode: false,
+        questions: [],
+        unavailableReason: null,
+
+        // Current interactive selection (not yet locked in)
+        selectedOptionIndex: null,
+
+        // Persisted daily progress (keyed to todayUTC)
+        dailyState: {
+          date: '',
+          currentQuestionIndex: 0,
+          answers: [], // Array of { selectedIndex, isCorrect }
+          completed: false
+        },
+
+        // Persisted lifetime player statistics
+        stats: {
+          gamesPlayed: 0,
+          gamesPassed: 0,
+          currentStreak: 0,
+          maxStreak: 0,
+          lastCompletedDate: null,
+          distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0, 0: 0 }
+        }
+      };
+
+      // =========================================================================
+      // DOM REFERENCES
+      // =========================================================================
+      const dom = {
+        fallbackBanner: document.getElementById('fallback-banner'),
+        btnResetTest: document.getElementById('btn-reset-test'),
+        btnSimStreak: document.getElementById('btn-sim-streak'),
+
+        headerDayBadge: document.getElementById('header-day-badge'),
+        headerDateLabel: document.getElementById('header-date-label'),
+        headerStreakCount: document.getElementById('header-streak-count'),
+        btnStreakPill: document.getElementById('btn-streak-pill'),
+        btnOpenStats: document.getElementById('btn-open-stats'),
+        btnOpenHelp: document.getElementById('btn-open-help'),
+        btnThemeToggle: document.getElementById('btn-theme-toggle'),
+
+        progressTiles: document.getElementById('progress-tiles'),
+        liveTopCountdown: document.getElementById('live-top-countdown'),
+
+        loadingState: document.getElementById('loading-state'),
+        unavailableState: document.getElementById('unavailable-state'),
+        unavailableTitle: document.getElementById('unavailable-title'),
+        unavailableMessage: document.getElementById('unavailable-message'),
+
+        quizView: document.getElementById('quiz-view'),
+        questionDomainPill: document.getElementById('question-domain-pill'),
+        questionCounterLabel: document.getElementById('question-counter-label'),
+        questionStem: document.getElementById('question-stem'),
+        optionsContainer: document.getElementById('options-container'),
+        btnLockIn: document.getElementById('btn-lock-in'),
+        btnNextQuestion: document.getElementById('btn-next-question'),
+
+        rationaleCard: document.getElementById('rationale-card'),
+        rationaleBadgeIcon: document.getElementById('rationale-badge-icon'),
+        rationaleHeading: document.getElementById('rationale-heading'),
+        rationaleStatusPill: document.getElementById('rationale-status-pill'),
+        rationaleText: document.getElementById('rationale-text'),
+
+        completedReviewView: document.getElementById('completed-review-view'),
+        reviewPassBadge: document.getElementById('review-pass-badge'),
+        reviewDateMeta: document.getElementById('review-date-meta'),
+        reviewHeadline: document.getElementById('review-headline'),
+        reviewCountdown: document.getElementById('review-countdown'),
+        btnReviewShare: document.getElementById('btn-review-share'),
+        btnReviewOpenStats: document.getElementById('btn-review-open-stats'),
+        breakdownList: document.getElementById('breakdown-list'),
+
+        statsModal: document.getElementById('stats-modal'),
+        btnCloseStats: document.getElementById('btn-close-stats'),
+        modalScoreBanner: document.getElementById('modal-score-banner'),
+        modalScoreTitle: document.getElementById('modal-score-title'),
+        modalScoreSubtitle: document.getElementById('modal-score-subtitle'),
+        statPlayed: document.getElementById('stat-played'),
+        statPassRate: document.getElementById('stat-pass-rate'),
+        statCurrentStreak: document.getElementById('stat-current-streak'),
+        statMaxStreak: document.getElementById('stat-max-streak'),
+        distributionBars: document.getElementById('distribution-bars'),
+        modalShareSection: document.getElementById('modal-share-section'),
+        sharePreviewBox: document.getElementById('share-preview-box'),
+        btnModalShare: document.getElementById('btn-modal-share'),
+        modalCountdown: document.getElementById('modal-countdown'),
+
+        helpModal: document.getElementById('help-modal'),
+        btnCloseHelp: document.getElementById('btn-close-help'),
+        btnGotItHelp: document.getElementById('btn-got-it-help'),
+
+        toastContainer: document.getElementById('toast-container')
+      };
+
+      // =========================================================================
+      // LOCAL STORAGE MANAGEMENT
+      // =========================================================================
+      function loadTheme() {
+        try {
+          const saved = localStorage.getItem(STORAGE_THEME_KEY);
+          if (saved === 'light') {
+            document.documentElement.classList.remove('dark');
+          } else {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (err) {
+          document.documentElement.classList.add('dark');
+        }
+      }
+
+      function toggleTheme() {
+        const isDark = document.documentElement.classList.toggle('dark');
+        try {
+          localStorage.setItem(STORAGE_THEME_KEY, isDark ? 'dark' : 'light');
+        } catch (err) {
+          // Ignore storage quota errors
+        }
+      }
+
+      function loadStats() {
+        try {
+          const raw = localStorage.getItem(STORAGE_STATS_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            app.stats = {
+              gamesPlayed: Number(parsed.gamesPlayed) || 0,
+              gamesPassed: Number(parsed.gamesPassed) || 0,
+              currentStreak: Number(parsed.currentStreak) || 0,
+              maxStreak: Number(parsed.maxStreak) || 0,
+              lastCompletedDate: parsed.lastCompletedDate || null,
+              distribution: Object.assign(
+                { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0, 0: 0 },
+                parsed.distribution || {}
+              )
+            };
+          }
+        } catch (err) {
+          console.warn('Could not parse saved stats, initializing defaults.', err);
+        }
+
+        // Visually reflect broken streak if player missed yesterday and hasn't played today
+        const yesterdayUTC = getYesterdayUTCString(app.todayUTC);
+        if (
+          app.stats.lastCompletedDate &&
+          app.stats.lastCompletedDate !== app.todayUTC &&
+          app.stats.lastCompletedDate !== yesterdayUTC
+        ) {
+          app.stats.currentStreak = 0;
+          saveStats();
+        }
+      }
+
+      function saveStats() {
+        try {
+          localStorage.setItem(STORAGE_STATS_KEY, JSON.stringify(app.stats));
+        } catch (err) {
+          console.warn('Unable to persist stats to localStorage.', err);
+        }
+      }
+
+      function loadDailyState() {
+        const freshState = {
+          date: app.todayUTC,
+          currentQuestionIndex: 0,
+          answers: [],
+          completed: false
+        };
+
+        try {
+          const raw = localStorage.getItem(STORAGE_STATE_KEY);
+          if (!raw) {
+            app.dailyState = freshState;
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          // Strict check: only restore if saved state matches today's UTC date
+          if (parsed && parsed.date === app.todayUTC && Array.isArray(parsed.answers)) {
+            app.dailyState = {
+              date: app.todayUTC,
+              currentQuestionIndex: Math.min(
+                Number(parsed.currentQuestionIndex) || 0,
+                QUESTIONS_PER_DAY - 1
+              ),
+              answers: parsed.answers.slice(0, QUESTIONS_PER_DAY),
+              completed: Boolean(parsed.completed)
+            };
+          } else {
+            app.dailyState = freshState;
+            saveDailyState();
+          }
+        } catch (err) {
+          app.dailyState = freshState;
+        }
+      }
+
+      function saveDailyState() {
+        try {
+          localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(app.dailyState));
+        } catch (err) {
+          console.warn('Unable to persist daily state to localStorage.', err);
+        }
+      }
+
+      // =========================================================================
+      // QUESTION BANK LOADER (./questions.json + Flat Array Parser + Fallback)
+      // =========================================================================
+      function normalizeQuestion(q, idx, dateStr) {
+        const domainNum = Number(q.domain) || 1;
+        return {
+          id: q.id || `${dateStr}-q${idx + 1}`,
+          domain: domainNum,
+          domainName: q.domainName || DOMAIN_NAMES[domainNum] || 'CISSP Domain',
+          question: String(q.question || '').trim(),
+          options: Array.isArray(q.options) ? q.options.slice(0, 4).map(String) : ['Option A', 'Option B', 'Option C', 'Option D'],
+          correctIndex: Number.isInteger(q.correctIndex) ? q.correctIndex : 0,
+          explanation: String(q.explanation || 'Review official ISC2 CISSP guidance for this domain.').trim()
+        };
+      }
+
+      async function loadQuestionBank() {
+        app.todayUTC = getTodayUTCString();
+        app.dayNumber = calculateDayNumber(app.todayUTC, CAMPAIGN_START_UTC);
+
+        try {
+          const response = await fetch('./questions.json', { cache: 'no-cache' });
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          const payload = await response.json();
+          app.isFallbackMode = false;
+
+          // Schema Option A: Structured { meta, days: { "2026-12-01": [ ... ] } }
+          if (payload && typeof payload === 'object' && !Array.isArray(payload) && payload.days) {
+            if (payload.meta && payload.meta.startDate) {
+              app.startDateUTC = payload.meta.startDate;
+            }
+            if (payload.meta && payload.meta.endDate) {
+              app.endDateUTC = payload.meta.endDate;
+            }
+
+            app.dayNumber = calculateDayNumber(app.todayUTC, app.startDateUTC);
+
+            const todaysSet = payload.days[app.todayUTC];
+            if (Array.isArray(todaysSet) && todaysSet.length >= QUESTIONS_PER_DAY) {
+              app.questions = todaysSet
+                .slice(0, QUESTIONS_PER_DAY)
+                .map((q, idx) => normalizeQuestion(q, idx, app.todayUTC));
+              app.unavailableReason = null;
+              return;
+            } else {
+              app.questions = [];
+              if (app.todayUTC < app.startDateUTC) {
+                app.unavailableReason = `The CISSPle campaign launches on ${app.startDateUTC} (00:00 UTC). Check back soon!`;
+              } else if (app.todayUTC > app.endDateUTC) {
+                app.unavailableReason = `The 2026 CISSPle campaign concluded on ${app.endDateUTC}. Thank you for playing!`;
+              } else {
+                app.unavailableReason = `No 5-question set was found in questions.json for ${app.todayUTC}.`;
+              }
+              return;
+            }
+          }
+
+          // Schema Option B: Fallback parser if questions.json is a flat array of question objects
+          if (Array.isArray(payload)) {
+            app.dayNumber = calculateDayNumber(app.todayUTC, app.startDateUTC);
+            const startIdx = (app.dayNumber - 1) * QUESTIONS_PER_DAY;
+            if (app.dayNumber >= 1 && startIdx + QUESTIONS_PER_DAY <= payload.length) {
+              app.questions = payload
+                .slice(startIdx, startIdx + QUESTIONS_PER_DAY)
+                .map((q, idx) => normalizeQuestion(q, idx, app.todayUTC));
+              app.unavailableReason = null;
+              return;
+            } else {
+              app.questions = [];
+              app.unavailableReason = `Today is Day #${app.dayNumber} (${app.todayUTC}), which is outside the flat question array range in questions.json.`;
+              return;
+            }
+          }
+
+          throw new Error('Unrecognized questions.json format');
+        } catch (fetchErr) {
+          // Enter Fallback Placeholder Mode so the full UI can be tested immediately
+          app.isFallbackMode = true;
+          app.unavailableReason = null;
+          const computedDay = calculateDayNumber(app.todayUTC, CAMPAIGN_START_UTC);
+          app.dayNumber = computedDay >= 1 ? computedDay : 1;
+          app.questions = getFallbackQuestionsForDate(app.todayUTC);
+        }
+      }
+
+      // =========================================================================
+      // UI RENDERING: HEADER & 5-TILE WORDLE TRACKER
+      // =========================================================================
+      function renderHeader() {
+        const displayDay = app.dayNumber >= 1 ? `Day #${app.dayNumber}` : `Pre-Launch`;
+        dom.headerDayBadge.textContent = displayDay;
+        dom.headerDateLabel.textContent = `${app.todayUTC} UTC`;
+        dom.headerStreakCount.textContent = String(app.stats.currentStreak);
+
+        if (app.isFallbackMode) {
+          dom.fallbackBanner.classList.remove('hidden');
+        } else {
+          dom.fallbackBanner.classList.add('hidden');
+        }
+      }
+
+      function initProgressTiles() {
+        dom.progressTiles.innerHTML = '';
+        for (let i = 0; i < QUESTIONS_PER_DAY; i++) {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'perspective-600 aspect-square w-full select-none';
+          wrapper.innerHTML = `
+            <div id="tile-inner-${i}" class="tile-inner">
+              <div id="tile-front-${i}" class="tile-face border-2 font-mono font-bold text-sm sm:text-base transition-all duration-200 bg-white dark:bg-[#111827] border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400">
+                ${i + 1}
+              </div>
+              <div id="tile-back-${i}" class="tile-face tile-back font-bold text-lg sm:text-xl text-white shadow-md">
+                ✓
+              </div>
+            </div>
+          `;
+          dom.progressTiles.appendChild(wrapper);
+        }
+        updateProgressTiles(false);
+      }
+
+      function updateProgressTiles(animateLatestIndex = -1) {
+        const answers = app.dailyState.answers;
+        const activeIndex = app.dailyState.completed ? -1 : answers.length;
+
+        for (let i = 0; i < QUESTIONS_PER_DAY; i++) {
+          const inner = document.getElementById(`tile-inner-${i}`);
+          const front = document.getElementById(`tile-front-${i}`);
+          const back = document.getElementById(`tile-back-${i}`);
+          if (!inner || !front || !back) continue;
+
+          const wrapper = inner.parentElement;
+          const ans = answers[i];
+
+          // Reset active glow
+          front.classList.remove(
+            'tile-active-glow',
+            'border-cyan-500',
+            'dark:border-cyan-400',
+            'text-cyan-600',
+            'dark:text-cyan-300',
+            'bg-cyan-500/5'
+          );
+
+          if (ans) {
+            back.textContent = ans.isCorrect ? '✓' : '✕';
+            back.classList.remove('bg-emerald-500', 'border-emerald-400', 'bg-rose-500', 'border-rose-400');
+            if (ans.isCorrect) {
+              back.classList.add('bg-emerald-500', 'border', 'border-emerald-400');
+            } else {
+              back.classList.add('bg-rose-500', 'border', 'border-rose-400');
+            }
+
+            if (animateLatestIndex === i) {
+              // Trigger smooth 3D CSS flip
+              requestAnimationFrame(() => {
+                wrapper.classList.add('tile-flipped');
+              });
+            } else {
+              wrapper.classList.add('tile-flipped');
+            }
+          } else {
+            wrapper.classList.remove('tile-flipped');
+            if (i === activeIndex && !app.unavailableReason) {
+              front.classList.add(
+                'tile-active-glow',
+                'border-cyan-500',
+                'dark:border-cyan-400',
+                'text-cyan-600',
+                'dark:text-cyan-300',
+                'bg-cyan-500/5'
+              );
+            }
+          }
+        }
+      }
+
+      // =========================================================================
+      // UI RENDERING: ACTIVE CAT QUESTION FLOW
+      // =========================================================================
+      function renderMainStage() {
+        dom.loadingState.classList.add('hidden');
+
+        if (app.unavailableReason) {
+          dom.unavailableState.classList.remove('hidden');
+          dom.quizView.classList.add('hidden');
+          dom.completedReviewView.classList.add('hidden');
+          dom.unavailableMessage.textContent = app.unavailableReason;
+          updateProgressTiles(-1);
+          return;
+        }
+
+        dom.unavailableState.classList.add('hidden');
+
+        if (app.dailyState.completed) {
+          dom.quizView.classList.add('hidden');
+          dom.quizView.classList.remove('flex');
+          dom.completedReviewView.classList.remove('hidden');
+          dom.completedReviewView.classList.add('flex');
+          updateProgressTiles(-1);
+          renderCompletedBreakdown();
+        } else {
+          dom.completedReviewView.classList.add('hidden');
+          dom.completedReviewView.classList.remove('flex');
+          dom.quizView.classList.remove('hidden');
+          dom.quizView.classList.add('flex');
+
+          // Ensure currentQuestionIndex matches locked-in answers count (CAT no-backtracking)
+          const expectedIdx = Math.min(app.dailyState.answers.length, QUESTIONS_PER_DAY - 1);
+          app.dailyState.currentQuestionIndex = expectedIdx;
+          app.selectedOptionIndex = null;
+
+          updateProgressTiles(-1);
+          renderCurrentQuestion();
+        }
+      }
+
+      function renderCurrentQuestion() {
+        const qIdx = app.dailyState.currentQuestionIndex;
+        const q = app.questions[qIdx];
+        if (!q) return;
+
+        const existingAnswer = app.dailyState.answers[qIdx] || null;
+
+        dom.questionDomainPill.textContent = `Domain ${q.domain} • ${q.domainName}`;
+        dom.questionCounterLabel.textContent = `Question ${qIdx + 1} of ${QUESTIONS_PER_DAY}`;
+        dom.questionStem.textContent = q.question;
+
+        dom.optionsContainer.innerHTML = '';
+
+        q.options.forEach((optText, optIdx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.index = String(optIdx);
+
+          const isSelected = app.selectedOptionIndex === optIdx;
+          let cardClasses =
+            'w-full text-left p-4 rounded-xl border-2 transition-all duration-150 flex items-start gap-3.5 group ';
+          let badgeClasses =
+            'w-7 h-7 rounded-lg font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 transition-colors ';
+
+          if (existingAnswer) {
+            btn.disabled = true;
+            const isCorrectOpt = optIdx === q.correctIndex;
+            const wasChosenWrong = existingAnswer.selectedIndex === optIdx && !isCorrectOpt;
+
+            if (isCorrectOpt) {
+              cardClasses +=
+                'border-emerald-500 bg-emerald-500/10 dark:bg-emerald-500/15 text-slate-900 dark:text-white';
+              badgeClasses += 'bg-emerald-500 text-white';
+            } else if (wasChosenWrong) {
+              cardClasses +=
+                'border-rose-500 bg-rose-500/10 dark:bg-rose-500/15 text-slate-900 dark:text-white';
+              badgeClasses += 'bg-rose-500 text-white';
+            } else {
+              cardClasses +=
+                'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 opacity-55 text-slate-600 dark:text-slate-400';
+              badgeClasses += 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400';
+            }
+          } else {
+            if (isSelected) {
+              cardClasses +=
+                'border-cyan-500 bg-cyan-500/10 dark:bg-cyan-500/15 text-slate-900 dark:text-white shadow-sm shadow-cyan-500/10';
+              badgeClasses += 'bg-cyan-500 text-white';
+            } else {
+              cardClasses +=
+                'border-slate-200 dark:border-slate-800 hover:border-cyan-500/50 dark:hover:border-cyan-500/50 bg-slate-50/50 dark:bg-[#0b1120]/60 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 text-slate-800 dark:text-slate-200';
+              badgeClasses +=
+                'bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 group-hover:bg-cyan-500/20 group-hover:text-cyan-600 dark:group-hover:text-cyan-300';
+            }
+
+            btn.addEventListener('click', () => selectOption(optIdx));
+          }
+
+          btn.className = cardClasses;
+          btn.innerHTML = `
+            <span class="${badgeClasses}">${OPTION_LETTERS[optIdx]}</span>
+            <span class="text-sm sm:text-[15px] leading-relaxed font-medium flex-1"></span>
+          `;
+          btn.querySelector('span:last-child').textContent = optText;
+          dom.optionsContainer.appendChild(btn);
+        });
+
+        // Toggle action buttons & rationale card
+        if (existingAnswer) {
+          dom.btnLockIn.classList.add('hidden');
+          dom.btnNextQuestion.classList.remove('hidden');
+          dom.btnNextQuestion.textContent =
+            qIdx === QUESTIONS_PER_DAY - 1 ? 'View Daily Results →' : 'Next Question →';
+          revealRationaleCard(q, existingAnswer);
+        } else {
+          dom.btnLockIn.classList.remove('hidden');
+          dom.btnLockIn.disabled = app.selectedOptionIndex === null;
+          dom.btnNextQuestion.classList.add('hidden');
+          dom.rationaleCard.classList.add('hidden');
+        }
+      }
+
+      function selectOption(optIdx) {
+        const qIdx = app.dailyState.currentQuestionIndex;
+        if (app.dailyState.answers[qIdx]) return; // Already locked in
+        app.selectedOptionIndex = optIdx;
+        renderCurrentQuestion();
+      }
+
+      function lockInCurrentAnswer() {
+        const qIdx = app.dailyState.currentQuestionIndex;
+        if (app.dailyState.answers[qIdx]) return;
+        if (app.selectedOptionIndex === null) return;
+
+        const q = app.questions[qIdx];
+        const isCorrect = app.selectedOptionIndex === q.correctIndex;
+
+        const answerRecord = {
+          selectedIndex: app.selectedOptionIndex,
+          isCorrect: isCorrect
+        };
+
+        app.dailyState.answers.push(answerRecord);
+
+        // Save immediately after EVERY locked-in question so mid-game refresh resumes faithfully
+        saveDailyState();
+
+        // Flip top tile with 3D animation
+        updateProgressTiles(qIdx);
+
+        // Re-render options in locked-in state & show CISSP Rationale
+        renderCurrentQuestion();
+      }
+
+      function revealRationaleCard(questionObj, answerRecord) {
+        dom.rationaleCard.classList.remove(
+          'hidden',
+          'border-emerald-500/40',
+          'border-rose-500/40'
+        );
+
+        if (answerRecord.isCorrect) {
+          dom.rationaleCard.classList.add('border-emerald-500/40');
+          dom.rationaleBadgeIcon.className =
+            'w-8 h-8 rounded-xl flex items-center justify-center shrink-0 font-bold text-sm mt-0.5 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
+          dom.rationaleBadgeIcon.textContent = '✓';
+          dom.rationaleHeading.className =
+            'text-sm font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400';
+          dom.rationaleStatusPill.className =
+            'text-xs font-mono font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+          dom.rationaleStatusPill.textContent = `Correct (${OPTION_LETTERS[questionObj.correctIndex]})`;
+        } else {
+          dom.rationaleCard.classList.add('border-rose-500/40');
+          dom.rationaleBadgeIcon.className =
+            'w-8 h-8 rounded-xl flex items-center justify-center shrink-0 font-bold text-sm mt-0.5 bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30';
+          dom.rationaleBadgeIcon.textContent = '✕';
+          dom.rationaleHeading.className =
+            'text-sm font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400';
+          dom.rationaleStatusPill.className =
+            'text-xs font-mono font-semibold px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-300';
+          dom.rationaleStatusPill.textContent = `Correct Answer: ${OPTION_LETTERS[questionObj.correctIndex]}`;
+        }
+
+        dom.rationaleText.textContent = questionObj.explanation;
+      }
+
+      function advanceToNextOrFinish() {
+        const answeredCount = app.dailyState.answers.length;
+        if (answeredCount < QUESTIONS_PER_DAY) {
+          app.dailyState.currentQuestionIndex = answeredCount;
+          app.selectedOptionIndex = null;
+          saveDailyState();
+          renderCurrentQuestion();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          finalizeDailyGame();
+        }
+      }
+
+      // =========================================================================
+      // COMPLETION, STREAK CALCULATION & SHARE CARD GENERATION
+      // =========================================================================
+      function getTodayScore() {
+        return app.dailyState.answers.reduce((acc, a) => acc + (a.isCorrect ? 1 : 0), 0);
+      }
+
+      function finalizeDailyGame() {
+        if (!app.dailyState.completed) {
+          app.dailyState.completed = true;
+          saveDailyState();
+
+          // Update lifetime stats only if not already recorded for todayUTC
+          if (app.stats.lastCompletedDate !== app.todayUTC) {
+            const score = getTodayScore();
+            const passed = score >= 4;
+            const yesterdayUTC = getYesterdayUTCString(app.todayUTC);
+
+            app.stats.gamesPlayed += 1;
+            if (passed) {
+              app.stats.gamesPassed += 1;
+            }
+
+            if (app.stats.lastCompletedDate === yesterdayUTC || app.stats.currentStreak === 0) {
+              app.stats.currentStreak += 1;
+            } else {
+              app.stats.currentStreak = 1;
+            }
+
+            if (app.stats.currentStreak > app.stats.maxStreak) {
+              app.stats.maxStreak = app.stats.currentStreak;
+            }
+
+            app.stats.distribution[score] = (app.stats.distribution[score] || 0) + 1;
+            app.stats.lastCompletedDate = app.todayUTC;
+            saveStats();
+          }
+        }
+
+        renderHeader();
+        renderMainStage();
+        openStatsModal();
+      }
+
+      function buildWordleShareText() {
+        const score = getTodayScore();
+        const emojiRow = app.dailyState.answers
+          .map((a) => (a.isCorrect ? '🟩' : '🟥'))
+          .join('');
+        return `CISSPle #${app.dayNumber} (${app.todayUTC}) ${score}/${QUESTIONS_PER_DAY}\n${emojiRow}\n🔥 Streak: ${app.stats.currentStreak}`;
+      }
+
+      async function copyShareTextToClipboard() {
+        if (!app.dailyState.completed) return;
+        const shareText = buildWordleShareText();
+        let copied = false;
+
+        // Primary modern clipboard attempt, with reliable textarea execCommand fallback for iframes
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try {
+            await navigator.clipboard.writeText(shareText);
+            copied = true;
+          } catch (err) {
+            copied = false;
+          }
+        }
+
+        if (!copied) {
+          const textArea = document.createElement('textarea');
+          textArea.value = shareText;
+          textArea.setAttribute('readonly', '');
+          textArea.style.position = 'fixed';
+          textArea.style.top = '-9999px';
+          textArea.style.opacity = '0';
+          document.body.appendChild(textArea);
+          textArea.focus();
+          textArea.select();
+          try {
+            copied = document.execCommand('copy');
+          } catch (err) {
+            copied = false;
+          }
+          document.body.removeChild(textArea);
+        }
+
+        if (copied) {
+          showToast('Copied to clipboard!', 'success');
+        } else {
+          showToast('Select the share card text to copy manually.', 'info');
+        }
+      }
+
+      // =========================================================================
+      // COMPLETED DAY BREAKDOWN VIEW
+      // =========================================================================
+      function renderCompletedBreakdown() {
+        const score = getTodayScore();
+        const passed = score >= 4;
+
+        dom.reviewDateMeta.textContent = `Day #${app.dayNumber} • ${app.todayUTC}`;
+
+        if (passed) {
+          dom.reviewPassBadge.className =
+            'px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wide bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30';
+          dom.reviewPassBadge.textContent = 'Provisionally Passed';
+          dom.reviewHeadline.textContent = `${score}/5 — Provisionally Passed!`;
+        } else {
+          dom.reviewPassBadge.className =
+            'px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wide bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30';
+          dom.reviewPassBadge.textContent = 'Below 700 Benchmark';
+          dom.reviewHeadline.textContent = `${score}/5 — Keep Studying (Manager Mindset!)`;
+        }
+
+        dom.breakdownList.innerHTML = '';
+
+        app.questions.forEach((q, idx) => {
+          const ans = app.dailyState.answers[idx];
+          const isCorrect = ans ? ans.isCorrect : false;
+          const userChoiceIdx = ans ? ans.selectedIndex : -1;
+
+          const card = document.createElement('article');
+          card.className =
+            'bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4';
+
+          const statusPillClass = isCorrect
+            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+            : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30';
+
+          const statusLabel = isCorrect ? '🟩 Correct' : '🟥 Incorrect';
+
+          let optionsSummaryHTML = '';
+          q.options.forEach((optText, oIdx) => {
+            const isRight = oIdx === q.correctIndex;
+            const isUserPick = oIdx === userChoiceIdx;
+
+            let rowStyle =
+              'border-slate-200/70 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/30 text-slate-600 dark:text-slate-400';
+            let tagHTML = '';
+
+            if (isRight) {
+              rowStyle =
+                'border-emerald-500/50 bg-emerald-500/10 text-slate-900 dark:text-slate-100 font-medium';
+              tagHTML = `<span class="ml-auto text-[11px] font-mono font-bold text-emerald-600 dark:text-emerald-400 shrink-0">${isUserPick ? 'Your Pick ✓' : 'Correct Answer'}</span>`;
+            } else if (isUserPick && !isRight) {
+              rowStyle =
+                'border-rose-500/50 bg-rose-500/10 text-slate-900 dark:text-slate-100';
+              tagHTML = `<span class="ml-auto text-[11px] font-mono font-bold text-rose-600 dark:text-rose-400 shrink-0">Your Pick ✕</span>`;
+            }
+
+            optionsSummaryHTML += `
+              <div class="p-3 rounded-xl border text-xs sm:text-sm flex items-start gap-2.5 ${rowStyle}">
+                <span class="font-mono font-bold shrink-0">${OPTION_LETTERS[oIdx]}.</span>
+                <span class="flex-1 option-safe-text"></span>
+                ${tagHTML}
+              </div>
+            `;
+          });
+
+          card.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Q${idx + 1}</span>
+                <span class="text-xs font-semibold text-cyan-700 dark:text-cyan-300">Domain ${q.domain}: ${q.domainName}</span>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold border ${statusPillClass}">${statusLabel}</span>
+            </div>
+            <p class="question-safe-stem text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 leading-relaxed"></p>
+            <div class="options-safe-list space-y-2">${optionsSummaryHTML}</div>
+            <div class="rounded-xl bg-slate-50 dark:bg-[#0b1120] border border-slate-200/80 dark:border-slate-800 p-3.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+              <span class="font-bold text-cyan-700 dark:text-cyan-400 uppercase tracking-wider text-xs block mb-1">CISSP Mindset Rationale</span>
+              <span class="explanation-safe-text"></span>
+            </div>
+          `;
+
+          card.querySelector('.question-safe-stem').textContent = q.question;
+          card.querySelector('.explanation-safe-text').textContent = q.explanation;
+          const optSpans = card.querySelectorAll('.option-safe-text');
+          q.options.forEach((optText, oIdx) => {
+            if (optSpans[oIdx]) optSpans[oIdx].textContent = optText;
+          });
+
+          dom.breakdownList.appendChild(card);
+        });
+      }
+
+      // =========================================================================
+      // RESULTS & STATISTICS MODAL
+      // =========================================================================
+      function renderStatsModalContent() {
+        const played = app.stats.gamesPlayed;
+        const passPct = played > 0 ? Math.round((app.stats.gamesPassed / played) * 100) : 0;
+
+        dom.statPlayed.textContent = String(played);
+        dom.statPassRate.textContent = `${passPct}%`;
+        dom.statCurrentStreak.textContent = String(app.stats.currentStreak);
+        dom.statMaxStreak.textContent = String(app.stats.maxStreak);
+
+        const todayCompleted = app.dailyState.completed && !app.unavailableReason;
+        const todayScore = todayCompleted ? getTodayScore() : -1;
+
+        if (todayCompleted) {
+          dom.modalScoreBanner.classList.remove(
+            'hidden',
+            'bg-emerald-500/10',
+            'border-emerald-500/30',
+            'text-emerald-800',
+            'dark:text-emerald-200',
+            'bg-amber-500/10',
+            'border-amber-500/30',
+            'text-amber-800',
+            'dark:text-amber-200'
+          );
+
+          if (todayScore >= 4) {
+            dom.modalScoreBanner.classList.add(
+              'bg-emerald-500/10',
+              'border-emerald-500/30',
+              'text-emerald-800',
+              'dark:text-emerald-200'
+            );
+            dom.modalScoreTitle.textContent = `${todayScore}/5 — Provisionally Passed!`;
+            dom.modalScoreSubtitle.textContent =
+              todayScore === 5
+                ? 'Flawless CISSP executive judgment across all 5 domains!'
+                : 'Meets the CISSP ≥700/1000 provisional pass standard.';
+          } else {
+            dom.modalScoreBanner.classList.add(
+              'bg-amber-500/10',
+              'border-amber-500/30',
+              'text-amber-800',
+              'dark:text-amber-200'
+            );
+            dom.modalScoreTitle.textContent = `${todayScore}/5 — Keep Studying (Manager Mindset!)`;
+            dom.modalScoreSubtitle.textContent =
+              'Review today\'s rationales below and come back at 00:00 UTC.';
+          }
+
+          dom.modalShareSection.classList.remove('hidden');
+          dom.sharePreviewBox.textContent = buildWordleShareText();
+        } else {
+          dom.modalScoreBanner.classList.add('hidden');
+          dom.modalShareSection.classList.add('hidden');
+        }
+
+        // Render Horizontal Score Distribution Bars (5/5 down to 0/5)
+        const counts = [5, 4, 3, 2, 1, 0].map((s) => Number(app.stats.distribution[s]) || 0);
+        const maxCount = Math.max(1, ...counts);
+
+        dom.distributionBars.innerHTML = '';
+        [5, 4, 3, 2, 1, 0].forEach((scoreVal) => {
+          const count = Number(app.stats.distribution[scoreVal]) || 0;
+          const widthPct = Math.max(8, Math.round((count / maxCount) * 100));
+          const isTodayRow = todayCompleted && todayScore === scoreVal;
+
+          const barColor = isTodayRow
+            ? 'bg-emerald-500 text-white font-bold'
+            : 'bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200';
+
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2.5';
+          row.innerHTML = `
+            <span class="w-7 text-right font-semibold text-slate-600 dark:text-slate-400">${scoreVal}/5</span>
+            <div class="flex-1 bg-slate-100 dark:bg-slate-800/70 rounded-md overflow-hidden h-6 flex items-center">
+              <div class="h-full rounded-md px-2 flex items-center justify-end transition-all duration-500 ${barColor}" style="width: ${widthPct}%">
+                ${count}
+              </div>
+            </div>
+          `;
+          dom.distributionBars.appendChild(row);
+        });
+      }
+
+      function openStatsModal() {
+        renderStatsModalContent();
+        dom.statsModal.classList.remove('hidden');
+        dom.statsModal.classList.add('flex');
+      }
+
+      function closeStatsModal() {
+        dom.statsModal.classList.add('hidden');
+        dom.statsModal.classList.remove('flex');
+      }
+
+      function openHelpModal() {
+        dom.helpModal.classList.remove('hidden');
+        dom.helpModal.classList.add('flex');
+      }
+
+      function closeHelpModal() {
+        dom.helpModal.classList.add('hidden');
+        dom.helpModal.classList.remove('flex');
+      }
+
+      // =========================================================================
+      // TOAST HELPER (Replaces alert() completely)
+      // =========================================================================
+      function showToast(message, variant = 'success') {
+        const toast = document.createElement('div');
+        const colorClasses =
+          variant === 'success'
+            ? 'bg-emerald-600 text-white border-emerald-400/40'
+            : 'bg-slate-800 text-white border-slate-600';
+
+        toast.className = `px-4 py-2.5 rounded-xl border shadow-xl font-semibold text-xs sm:text-sm animate-fade-up flex items-center gap-2 ${colorClasses}`;
+        toast.innerHTML = `
+          <span>${variant === 'success' ? '✓' : 'ℹ'}</span>
+          <span></span>
+        `;
+        toast.querySelector('span:last-child').textContent = message;
+        dom.toastContainer.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => toast.remove(), 260);
+        }, 2300);
+      }
+
+      // =========================================================================
+      // FALLBACK MODE DEVELOPER TEST CONTROLS
+      // =========================================================================
+      function resetFallbackTestRun() {
+        if (!app.isFallbackMode) return;
+        app.dailyState = {
+          date: app.todayUTC,
+          currentQuestionIndex: 0,
+          answers: [],
+          completed: false
+        };
+        app.selectedOptionIndex = null;
+        // Allow re-completing today's test run cleanly without wiping cumulative streak history
+        if (app.stats.lastCompletedDate === app.todayUTC) {
+          const yesterdayUTC = getYesterdayUTCString(app.todayUTC);
+          app.stats.lastCompletedDate = app.stats.currentStreak > 1 ? yesterdayUTC : null;
+          if (app.stats.currentStreak === 1) {
+            app.stats.currentStreak = 0;
+          }
+          saveStats();
+        }
+        saveDailyState();
+        closeStatsModal();
+        renderHeader();
+        initProgressTiles();
+        renderMainStage();
+        showToast('Test run reset! Ready to play again.', 'info');
+      }
+
+      function simulateStreakIncrement() {
+        if (!app.isFallbackMode) return;
+        const yesterdayUTC = getYesterdayUTCString(app.todayUTC);
+        app.stats.gamesPlayed += 1;
+        app.stats.gamesPassed += 1;
+        app.stats.currentStreak += 1;
+        if (app.stats.currentStreak > app.stats.maxStreak) {
+          app.stats.maxStreak = app.stats.currentStreak;
+        }
+        app.stats.distribution[4] = (app.stats.distribution[4] || 0) + 1;
+        // If today isn't completed yet, set lastCompletedDate to yesterday so finishing today increments streak again!
+        if (!app.dailyState.completed) {
+          app.stats.lastCompletedDate = yesterdayUTC;
+        } else {
+          app.stats.lastCompletedDate = app.todayUTC;
+        }
+        saveStats();
+        renderHeader();
+        if (!dom.statsModal.classList.contains('hidden')) {
+          renderStatsModalContent();
+        }
+        showToast(`Simulated +1 Day! Streak is now 🔥 ${app.stats.currentStreak}`, 'success');
+      }
+
+      // =========================================================================
+      // REAL-TIME UTC COUNTDOWN TICKER & ROLLOVER DETECTION
+      // =========================================================================
+      function startUTCCountdownTicker() {
+        function tick() {
+          const { formatted } = formatCountdownToUTCMidnight();
+          dom.liveTopCountdown.textContent = `NEXT: ${formatted}`;
+          dom.modalCountdown.textContent = formatted;
+          if (dom.reviewCountdown) {
+            dom.reviewCountdown.textContent = formatted;
+          }
+
+          // Detect live UTC date rollover while tab is open
+          const currentUTC = getTodayUTCString();
+          if (currentUTC !== app.todayUTC) {
+            window.location.reload();
+          }
+        }
+        tick();
+        setInterval(tick, 1000);
+      }
+
+      // =========================================================================
+      // EVENT LISTENERS & KEYBOARD SHORTCUTS
+      // =========================================================================
+      function bindEvents() {
+        dom.btnThemeToggle.addEventListener('click', toggleTheme);
+        dom.btnOpenStats.addEventListener('click', openStatsModal);
+        dom.btnStreakPill.addEventListener('click', openStatsModal);
+        dom.btnCloseStats.addEventListener('click', closeStatsModal);
+
+        dom.btnOpenHelp.addEventListener('click', openHelpModal);
+        dom.btnCloseHelp.addEventListener('click', closeHelpModal);
+        dom.btnGotItHelp.addEventListener('click', closeHelpModal);
+
+        dom.btnLockIn.addEventListener('click', lockInCurrentAnswer);
+        dom.btnNextQuestion.addEventListener('click', advanceToNextOrFinish);
+
+        dom.btnModalShare.addEventListener('click', copyShareTextToClipboard);
+        dom.btnReviewShare.addEventListener('click', copyShareTextToClipboard);
+        dom.btnReviewOpenStats.addEventListener('click', openStatsModal);
+
+        dom.btnResetTest.addEventListener('click', resetFallbackTestRun);
+        dom.btnSimStreak.addEventListener('click', simulateStreakIncrement);
+
+        // Backdrop click closes modals
+        dom.statsModal.addEventListener('click', (e) => {
+          if (e.target === dom.statsModal) closeStatsModal();
+        });
+        dom.helpModal.addEventListener('click', (e) => {
+          if (e.target === dom.helpModal) closeHelpModal();
+        });
+
+        // Keyboard shortcuts: 1-4 or A-D to select, Enter to Lock In / Advance, Escape to close modal
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeStatsModal();
+            closeHelpModal();
+            return;
+          }
+
+          // Ignore shortcuts when modals are open or day is already completed
+          const modalOpen =
+            !dom.statsModal.classList.contains('hidden') ||
+            !dom.helpModal.classList.contains('hidden');
+          if (modalOpen || app.dailyState.completed || app.unavailableReason) return;
+
+          const keyUpper = e.key.toUpperCase();
+          const keyMap = { '1': 0, '2': 1, '3': 2, '4': 3, A: 0, B: 1, C: 2, D: 3 };
+
+          if (Object.prototype.hasOwnProperty.call(keyMap, keyUpper)) {
+            const idx = keyMap[keyUpper];
+            const qIdx = app.dailyState.currentQuestionIndex;
+            if (!app.dailyState.answers[qIdx]) {
+              e.preventDefault();
+              selectOption(idx);
+            }
+            return;
+          }
+
+          if (e.key === 'Enter') {
+            const qIdx = app.dailyState.currentQuestionIndex;
+            const locked = Boolean(app.dailyState.answers[qIdx]);
+            if (!locked && app.selectedOptionIndex !== null) {
+              e.preventDefault();
+              lockInCurrentAnswer();
+            } else if (locked) {
+              e.preventDefault();
+              advanceToNextOrFinish();
+            }
+          }
+        });
+      }
+
+      // =========================================================================
+      // BOOTSTRAP APPLICATION
+      // =========================================================================
+      async function init() {
+        loadTheme();
+        bindEvents();
+        await loadQuestionBank();
+        loadStats();
+        loadDailyState();
+
+        renderHeader();
+        initProgressTiles();
+        renderMainStage();
+        startUTCCountdownTicker();
+
+        // If user already completed today's 5 questions earlier today, automatically show Results Modal
+        if (app.dailyState.completed && !app.unavailableReason) {
+          setTimeout(() => {
+            openStatsModal();
+          }, 250);
+        }
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
