@@ -905,7 +905,7 @@
         app.dayNumber = calculateDayNumber(app.todayUTC, CAMPAIGN_START_UTC);
 
         try {
-          const response = await fetch('./questions.json', { cache: 'no-cache' });
+          const response = await fetch('questions.json', { cache: 'no-cache' });
           if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
           }
